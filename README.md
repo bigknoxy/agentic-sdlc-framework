@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/bigknoxy/agentic-sdlc-framework/actions/workflows/ci.yml/badge.svg)](https://github.com/bigknoxy/agentic-sdlc-framework/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-%3E%3D3.11-blue.svg?style=flat-square)](https://python.org/)
-[![Tests](https://img.shields.io/badge/tests-181%20passed-brightgreen.svg?style=flat-square)](tests/)
+[![Tests](https://img.shields.io/badge/tests-182%20passed-brightgreen.svg?style=flat-square)](tests/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](https://opensource.org/licenses/MIT)
 
 Governance, specs, and guardrails for AI-assisted software development — built around the **FRAME** methodology.
@@ -180,8 +180,8 @@ agentic-sdlc check --all
 
 | Metric | Value |
 |--------|-------|
-| Tests | 181 passed, 0 failed |
-| Coverage | 86.79% |
+| Tests | 182 passed, 0 failed |
+| Coverage | 86.88% |
 | CLI commands | 11 |
 | MCP tools | 5 |
 | Golden task set | 12 tasks |
