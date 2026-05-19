@@ -69,11 +69,11 @@ def init(ctx: click.Context, project_name: str) -> None:
 
     click.echo("")
     info("Next steps:")
-    n = 1
+    next_steps = []
     if not in_place:
-        click.echo(f"  {n}. cd {project_name}")
-        n += 1
-    click.echo(f"  {n}. Edit .agentic-sdlc.yaml to configure your project")
-    n += 1
-    click.echo(f"  {n}. Create your first spec:")
+        next_steps.append(f"cd {project_name}")
+    next_steps.append("Edit .agentic-sdlc.yaml to configure your project")
+    next_steps.append("Create your first spec:")
+    for i, line in enumerate(next_steps, start=1):
+        click.echo(f"  {i}. {line}")
     click.echo('       agentic-sdlc spec create --title "My First Feature"')

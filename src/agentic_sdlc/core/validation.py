@@ -123,43 +123,33 @@ def validate_spec_placeholders(content: str) -> Tuple[bool, List[str]]:
     return len(warnings) == 0, warnings
 
 
-def validate_spec(spec_path: Path, strict: bool = False) -> Tuple[bool, List[str]]:
+def validate_spec(spec_path: Path, strict: bool = False) -> Tuple[bool, List[str], List[str]]:
     """Validate a single spec file.
 
-    Returns (is_valid, list_of_errors). In strict mode, placeholder warnings
-    are promoted to errors.
+    Returns (is_valid, errors, warnings). In strict mode, is_valid is False
+    when warnings exist.
     """
-    errors: List[str] = []
-
     try:
         content = spec_path.read_text(encoding="utf-8")
     except OSError as exc:
-        return False, [f"Failed to read file: {exc}"]
+        return False, [f"Failed to read file: {exc}"], []
 
-    _, fm_errors = validate_spec_frontmatter(content)
-    errors.extend(fm_errors)
+    errors: List[str] = []
+    for check in (
+        validate_spec_frontmatter,
+        validate_spec_sections,
+        validate_spec_acceptance_criteria,
+        validate_spec_constraints,
+    ):
+        _, check_errors = check(content)
+        errors.extend(check_errors)
 
-    _, sec_errors = validate_spec_sections(content)
-    errors.extend(sec_errors)
-
-    _, ac_errors = validate_spec_acceptance_criteria(content)
-    errors.extend(ac_errors)
-
-    _, con_errors = validate_spec_constraints(content)
-    errors.extend(con_errors)
-
-    _, ph_warnings = validate_spec_placeholders(content)
-    if strict:
-        errors.extend(ph_warnings)
-    else:
-        # Emit as warnings in non-strict mode (caller sees them in error list prefixed)
-        for w in ph_warnings:
-            errors.append(f"[warning] {w}")
-
-    return len([e for e in errors if not e.startswith("[warning]")]) == 0, errors
+    _, warnings = validate_spec_placeholders(content)
+    is_valid = len(errors) == 0 and (not strict or len(warnings) == 0)
+    return is_valid, errors, warnings
 
 
-def validate_spec_directory(dir_path: Path) -> Tuple[int, int, List[str]]:
+def validate_spec_directory(dir_path: Path, strict: bool = False) -> Tuple[int, int, List[str]]:
     """Validate all spec markdown files in a directory.
 
     Returns (total, passed, list_of_error_strings).
@@ -172,12 +162,15 @@ def validate_spec_directory(dir_path: Path) -> Tuple[int, int, List[str]]:
         if spec_file.name == ".gitkeep":
             continue
         total += 1
-        valid, errors = validate_spec(spec_file)
+        valid, errors, warnings = validate_spec(spec_file, strict=strict)
         if valid:
             passed += 1
         else:
             for e in errors:
                 all_errors.append(f"{spec_file}: {e}")
+            if strict:
+                for w in warnings:
+                    all_errors.append(f"{spec_file}: {w}")
 
     return total, passed, all_errors
 
@@ -378,36 +371,26 @@ def validate_handoff(packet_path: Path, strict: bool = False) -> Tuple[bool, Lis
 
     Returns (is_valid, list_of_errors).
     """
-    errors: List[str] = []
-
     try:
         content = packet_path.read_text(encoding="utf-8")
     except OSError as exc:
         return False, [f"Failed to read file: {exc}"]
 
+    errors: List[str] = []
     _, fm_errors, _ = validate_handoff_frontmatter(content)
     errors.extend(fm_errors)
 
-    _, sec_errors = validate_handoff_sections(content)
-    errors.extend(sec_errors)
-
-    _, status_errors = validate_handoff_milestone_status(content)
-    errors.extend(status_errors)
-
-    _, security_errors = validate_handoff_security_scans(content)
-    errors.extend(security_errors)
-
-    _, test_errors = validate_handoff_test_results(content)
-    errors.extend(test_errors)
-
-    _, step_errors = validate_handoff_next_steps(content)
-    errors.extend(step_errors)
-
-    _, seed_errors = validate_handoff_prompt_seed(content)
-    errors.extend(seed_errors)
-
-    _, audit_errors = validate_handoff_audit_trail(content)
-    errors.extend(audit_errors)
+    for check in (
+        validate_handoff_sections,
+        validate_handoff_milestone_status,
+        validate_handoff_security_scans,
+        validate_handoff_test_results,
+        validate_handoff_next_steps,
+        validate_handoff_prompt_seed,
+        validate_handoff_audit_trail,
+    ):
+        _, check_errors = check(content)
+        errors.extend(check_errors)
 
     return len(errors) == 0, errors
 
