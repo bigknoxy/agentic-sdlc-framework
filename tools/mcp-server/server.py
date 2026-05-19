@@ -307,12 +307,12 @@ async def _tool_validate_spec(args: dict[str, Any]) -> list[TextContent]:
     if not spec_path.exists():
         return _err(f"File not found: {spec_path}")
 
-    passed, errors = _validate_spec(spec_path)
+    passed, errors, warnings = _validate_spec(spec_path)
 
     return _ok({
         "passed": passed,
         "errors": errors,
-        "warnings": [],
+        "warnings": warnings,
         "path": str(spec_path),
     })
 

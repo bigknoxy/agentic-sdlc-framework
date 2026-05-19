@@ -1,5 +1,6 @@
 """agentic-sdlc check — Run guardrail checks (CI-friendly, exits 1 on failure)."""
 
+import os
 import re
 import sys
 from pathlib import Path
@@ -9,7 +10,7 @@ import click
 
 from agentic_sdlc.core.config import load_config, find_config_file
 from agentic_sdlc.core.validation import validate_spec_directory, validate_handoff_directory
-from agentic_sdlc.utils.output import success, info, error, warn, header, step
+from agentic_sdlc.utils.output import success, info, error, warn, header
 
 
 # Common secret patterns to scan for
@@ -96,45 +97,17 @@ def check(
             success("No secrets detected.")
         click.echo("")
 
-    # Specs validation
-    if run_specs:
-        header("Spec Validation")
-        specs_path = Path(specs_dir) if specs_dir else project_root / cfg.get("templates", {}).get("specs_dir", "specs")
-        if not specs_path.exists():
-            warn(f"Specs directory not found: {specs_path} — skipping.")
-        else:
-            total, passed, all_errors = validate_spec_directory(specs_path)
-            if total == 0:
-                warn("No spec files found.")
-            elif passed == total:
-                success(f"All {total} spec(s) passed.")
-            else:
-                overall_pass = False
-                failed = total - passed
-                error(f"{failed}/{total} spec(s) failed:")
-                for msg in all_errors:
-                    click.echo(f"  {click.style('x', fg='red')} {msg}")
-        click.echo("")
+    templates_cfg = cfg.get("templates", {})
 
-    # Handoffs validation
+    if run_specs:
+        specs_path = _resolve_dir(specs_dir, project_root, templates_cfg.get("specs_dir", "specs"))
+        if not _run_dir_validation("Spec Validation", "spec", specs_path, validate_spec_directory):
+            overall_pass = False
+
     if run_handoffs:
-        header("Handoff Validation")
-        handoffs_path = Path(handoffs_dir) if handoffs_dir else project_root / cfg.get("templates", {}).get("handoffs_dir", "handoffs")
-        if not handoffs_path.exists():
-            warn(f"Handoffs directory not found: {handoffs_path} — skipping.")
-        else:
-            total, passed, all_errors = validate_handoff_directory(handoffs_path)
-            if total == 0:
-                warn("No handoff packets found.")
-            elif passed == total:
-                success(f"All {total} handoff packet(s) passed.")
-            else:
-                overall_pass = False
-                failed = total - passed
-                error(f"{failed}/{total} handoff packet(s) failed:")
-                for msg in all_errors:
-                    click.echo(f"  {click.style('x', fg='red')} {msg}")
-        click.echo("")
+        handoffs_path = _resolve_dir(handoffs_dir, project_root, templates_cfg.get("handoffs_dir", "handoffs"))
+        if not _run_dir_validation("Handoff Validation", "handoff packet", handoffs_path, validate_handoff_directory):
+            overall_pass = False
 
     # Summary
     if overall_pass:
@@ -142,6 +115,37 @@ def check(
     else:
         error("One or more checks failed.")
         sys.exit(1)
+
+
+def _resolve_dir(override: str | None, project_root: Path, default: str) -> Path:
+    """Resolve a directory path: absolute override → use as-is; relative → anchor to project_root."""
+    if override is None:
+        return project_root / default
+    p = Path(override)
+    return p if p.is_absolute() else project_root / p
+
+
+def _run_dir_validation(title: str, label: str, dir_path: Path, validator) -> bool:
+    """Run a directory validator and report results. Returns True on pass."""
+    header(title)
+    if not dir_path.exists():
+        warn(f"{label.capitalize()} directory not found: {dir_path} — skipping.")
+        click.echo("")
+        return True
+
+    total, passed, all_errors = validator(dir_path)
+    result = True
+    if total == 0:
+        warn(f"No {label} files found.")
+    elif passed == total:
+        success(f"All {total} {label}(s) passed.")
+    else:
+        result = False
+        error(f"{total - passed}/{total} {label}(s) failed:")
+        for msg in all_errors:
+            click.echo(f"  {click.style('x', fg='red')} {msg}")
+    click.echo("")
+    return result
 
 
 # ---------------------------------------------------------------------------
@@ -155,6 +159,7 @@ def _scan_secrets(root: Path) -> List[Tuple[Path, int, str, str]]:
     """
     findings: List[Tuple[Path, int, str, str]] = []
     compiled = [(re.compile(pat), label) for pat, label in SECRET_PATTERNS]
+    example_tokens = ("example", "placeholder", "your_", "<", "xxx")
 
     for fpath in _iter_files(root):
         try:
@@ -163,28 +168,30 @@ def _scan_secrets(root: Path) -> List[Tuple[Path, int, str, str]]:
             continue
 
         for lineno, line in enumerate(lines, start=1):
+            stripped = line.lstrip()
+            if stripped.startswith(("#", "//")):
+                continue
+            lowered = line.lower()
+            if any(tok in lowered for tok in example_tokens):
+                continue
             for pattern, label in compiled:
                 if pattern.search(line):
-                    # Skip commented-out lines
-                    stripped = line.lstrip()
-                    if stripped.startswith("#") or stripped.startswith("//"):
-                        continue
-                    # Skip lines that look like examples/tests
-                    if any(tok in line.lower() for tok in ["example", "placeholder", "your_", "<", "xxx"]):
-                        continue
                     findings.append((fpath.relative_to(root), lineno, label, line.strip()))
-                    break  # one hit per line is enough
+                    break
 
     return findings
 
 
 def _iter_files(root: Path):
     """Yield non-skipped files with scannable extensions."""
-    for path in root.rglob("*"):
-        if not path.is_file():
-            continue
-        # Skip hidden dirs and known noise dirs
-        if any(part in SKIP_DIRS or part.startswith(".") for part in path.parts[len(root.parts):]):
-            continue
-        if path.suffix.lower() in SCAN_EXTENSIONS or path.name in {".env", ".envrc"}:
-            yield path
+    extra_names = {".env", ".envrc"}
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [
+            d for d in dirnames
+            if d not in SKIP_DIRS and not d.startswith(".")
+        ]
+        dir_path = Path(dirpath)
+        for name in filenames:
+            fpath = dir_path / name
+            if fpath.suffix.lower() in SCAN_EXTENSIONS or name in extra_names:
+                yield fpath

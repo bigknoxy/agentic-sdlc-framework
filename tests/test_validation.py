@@ -288,18 +288,18 @@ class TestValidateSpec:
     def test_valid_spec_file(self, tmp_path):
         spec_file = tmp_path / "SPEC-2025-01-15-001.md"
         spec_file.write_text(MINIMAL_VALID_SPEC)
-        valid, errors = validate_spec(spec_file)
+        valid, errors, warnings = validate_spec(spec_file)
         assert valid, errors
 
     def test_missing_file(self, tmp_path):
-        valid, errors = validate_spec(tmp_path / "nonexistent.md")
+        valid, errors, warnings = validate_spec(tmp_path / "nonexistent.md")
         assert not valid
         assert any("read" in e.lower() or "found" in e.lower() for e in errors)
 
     def test_empty_file(self, tmp_path):
         spec_file = tmp_path / "empty.md"
         spec_file.write_text("")
-        valid, errors = validate_spec(spec_file)
+        valid, errors, warnings = validate_spec(spec_file)
         assert not valid
 
 

@@ -93,9 +93,12 @@ jobs:
         if: failure()
         run: |
           echo "⚠️ TruffleHog scan encountered an issue, running basic secret check"
-          # Basic check for common secret patterns
-          if grep -r -i "password\|secret\|token\|key" --include="*.md" --include="*.txt" --include="*.yaml" --include="*.yml" . | grep -v "example\|template\|placeholder" | head -20; then
-            echo "⚠️ Potential secrets found - please review"
+          HITS=$(grep -r -i "password\|secret\|token\|key" --include="*.md" --include="*.txt" --include="*.yaml" --include="*.yml" . \
+            | grep -v "example\|template\|placeholder" | head -20 || true)
+          if [ -n "$HITS" ]; then
+            echo "❌ Potential secrets found - please review:"
+            echo "$HITS"
+            exit 1
           fi
           echo "✅ Basic secret check complete"
 

@@ -72,7 +72,7 @@ def metrics(
         meta = _parse_frontmatter(sf)
         status = meta.get("status", "unknown")
         spec_by_status[status] = spec_by_status.get(status, 0) + 1
-        valid, _ = validate_spec(sf)
+        valid, _, _warnings = validate_spec(sf)
         if valid:
             spec_pass += 1
         else:
