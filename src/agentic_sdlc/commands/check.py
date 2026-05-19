@@ -7,7 +7,7 @@ from typing import List, Tuple
 
 import click
 
-from agentic_sdlc.core.config import load_config
+from agentic_sdlc.core.config import load_config, find_config_file
 from agentic_sdlc.core.validation import validate_spec_directory, validate_handoff_directory
 from agentic_sdlc.utils.output import success, info, error, warn, header, step
 
@@ -72,7 +72,8 @@ def check(
 
     cfg = load_config()
     overall_pass = True
-    cwd = Path.cwd()
+    config_path = find_config_file()
+    project_root = config_path.parent if config_path else Path.cwd()
 
     # --all enables everything
     run_secrets = run_all or secrets
@@ -82,7 +83,8 @@ def check(
     # Secrets check
     if run_secrets:
         header("Secrets Scan")
-        findings = _scan_secrets(cwd)
+        info(f"Scanning: {project_root}")
+        findings = _scan_secrets(project_root)
         if findings:
             overall_pass = False
             error(f"Found {len(findings)} potential secret(s):")
@@ -97,9 +99,7 @@ def check(
     # Specs validation
     if run_specs:
         header("Spec Validation")
-        specs_path = Path(specs_dir) if specs_dir else Path(
-            cfg.get("templates", {}).get("specs_dir", "specs")
-        )
+        specs_path = Path(specs_dir) if specs_dir else project_root / cfg.get("templates", {}).get("specs_dir", "specs")
         if not specs_path.exists():
             warn(f"Specs directory not found: {specs_path} — skipping.")
         else:
@@ -119,9 +119,7 @@ def check(
     # Handoffs validation
     if run_handoffs:
         header("Handoff Validation")
-        handoffs_path = Path(handoffs_dir) if handoffs_dir else Path(
-            cfg.get("templates", {}).get("handoffs_dir", "handoffs")
-        )
+        handoffs_path = Path(handoffs_dir) if handoffs_dir else project_root / cfg.get("templates", {}).get("handoffs_dir", "handoffs")
         if not handoffs_path.exists():
             warn(f"Handoffs directory not found: {handoffs_path} — skipping.")
         else:

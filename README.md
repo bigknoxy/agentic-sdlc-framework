@@ -158,7 +158,7 @@ agentic-sdlc check --all
 | `agentic-sdlc check --secrets` | Scan for exposed secrets |
 | `agentic-sdlc check --specs` | Validate spec completeness |
 | `agentic-sdlc check --handoffs` | Validate handoff packet completeness |
-| `agentic-sdlc metrics --week` | Show weekly evaluation metrics |
+| `python tools/golden-task-set/evaluate.py --week` | Show weekly evaluation metrics |
 
 ---
 

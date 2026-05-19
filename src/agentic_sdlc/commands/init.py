@@ -69,8 +69,11 @@ def init(ctx: click.Context, project_name: str) -> None:
 
     click.echo("")
     info("Next steps:")
+    n = 1
     if not in_place:
-        click.echo(f"  1. cd {project_name}")
-    click.echo("  Edit .agentic-sdlc.yaml to configure your project")
-    click.echo("  Create your first spec:")
-    click.echo('    agentic-sdlc spec create --title "My First Feature"')
+        click.echo(f"  {n}. cd {project_name}")
+        n += 1
+    click.echo(f"  {n}. Edit .agentic-sdlc.yaml to configure your project")
+    n += 1
+    click.echo(f"  {n}. Create your first spec:")
+    click.echo('       agentic-sdlc spec create --title "My First Feature"')

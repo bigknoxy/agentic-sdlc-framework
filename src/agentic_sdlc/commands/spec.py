@@ -134,13 +134,19 @@ def spec_validate(path: Optional[str], strict: bool, specs_dir: Optional[str]) -
             sys.exit(1)
 
         header(f"Validating {spec_path}")
-        valid, errors = validate_spec(spec_path)
+        valid, errors = validate_spec(spec_path, strict=strict)
+        warnings = [e for e in errors if e.startswith("[warning]")]
+        real_errors = [e for e in errors if not e.startswith("[warning]")]
         if valid:
             success("Spec validation passed")
+            for w in warnings:
+                click.echo(f"  {click.style('!', fg='yellow')} {w[len('[warning] '):]}")
         else:
             error("Spec validation failed")
-            for e in errors:
+            for e in real_errors:
                 click.echo(f"  {click.style('x', fg='red')} {e}")
+            for w in warnings:
+                click.echo(f"  {click.style('!', fg='yellow')} {w[len('[warning] '):]}")
             sys.exit(1)
     else:
         specs_dir_path = Path(specs_dir) if specs_dir else Path(

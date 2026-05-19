@@ -39,6 +39,16 @@ SPEC_OPTIONAL_RECOMMENDED = [
     "template_version",
 ]
 
+# Patterns that indicate unfilled template placeholders in spec body text
+_PLACEHOLDER_PATTERNS = [
+    re.compile(r"\[Describe\b"),
+    re.compile(r"\[e\.g\.,\s"),
+    re.compile(r"\[Required\b"),
+    re.compile(r"\[Insert\b"),
+    re.compile(r"\[Add\b"),
+    re.compile(r"\bYYYY-MM-DD\b"),
+]
+
 
 def validate_spec_frontmatter(content: str) -> Tuple[bool, List[str]]:
     """Validate YAML frontmatter of a spec file."""
@@ -103,10 +113,21 @@ def validate_spec_constraints(content: str) -> Tuple[bool, List[str]]:
     return len(errors) == 0, errors
 
 
-def validate_spec(spec_path: Path) -> Tuple[bool, List[str]]:
+def validate_spec_placeholders(content: str) -> Tuple[bool, List[str]]:
+    """Detect unfilled template placeholder text in spec body (after frontmatter)."""
+    warnings: List[str] = []
+    body = re.sub(r"^---\n.*?\n---\n", "", content, count=1, flags=re.DOTALL)
+    for pattern in _PLACEHOLDER_PATTERNS:
+        if pattern.search(body):
+            warnings.append(f"Unfilled placeholder text detected: {pattern.pattern!r}")
+    return len(warnings) == 0, warnings
+
+
+def validate_spec(spec_path: Path, strict: bool = False) -> Tuple[bool, List[str]]:
     """Validate a single spec file.
 
-    Returns (is_valid, list_of_errors).
+    Returns (is_valid, list_of_errors). In strict mode, placeholder warnings
+    are promoted to errors.
     """
     errors: List[str] = []
 
@@ -127,7 +148,15 @@ def validate_spec(spec_path: Path) -> Tuple[bool, List[str]]:
     _, con_errors = validate_spec_constraints(content)
     errors.extend(con_errors)
 
-    return len(errors) == 0, errors
+    _, ph_warnings = validate_spec_placeholders(content)
+    if strict:
+        errors.extend(ph_warnings)
+    else:
+        # Emit as warnings in non-strict mode (caller sees them in error list prefixed)
+        for w in ph_warnings:
+            errors.append(f"[warning] {w}")
+
+    return len([e for e in errors if not e.startswith("[warning]")]) == 0, errors
 
 
 def validate_spec_directory(dir_path: Path) -> Tuple[int, int, List[str]]:
