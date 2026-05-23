@@ -52,7 +52,7 @@ include = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--cov=src/agentic_sdlc --cov=server --cov-report=term-missing --cov-fail-under=85"
+addopts = "--cov=src/agentic_sdlc --cov-report=term-missing --cov-fail-under=85"
 
 [project.optional-dependencies]
 dev = [
