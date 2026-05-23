@@ -205,8 +205,8 @@ jobs:
           pip install build
           python -m build --wheel
 
-      - name: Install from wheel
-        run: pip install dist/*.whl
+      - name: Install from wheel + dev deps
+        run: pip install "dist/*.whl[dev]"
 
       - name: Run E2E smoke tests
         run: |
