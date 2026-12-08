@@ -193,7 +193,7 @@ jobs:
       # Scan Dockerfile if present
       - name: Scan Dockerfile with Hadolint
         if: steps.check_iac.outputs.has_docker == 'true'
-        uses: hadolint/hadolint-action@v3.1.0
+        uses: hadolint/hadolint-action@v3.5.0
         with:
           dockerfile: ./Dockerfile
           verbose: true
