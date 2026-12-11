@@ -75,7 +75,7 @@ jobs:
 
       # GitHub Dependency Review (built-in SCA)
       - name: Dependency Review
-        uses: actions/dependency-review-action@v3
+        uses: actions/dependency-review-action@v5
         with:
           fail-on-severity: high
           vulnerability-check: true
