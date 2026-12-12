@@ -59,6 +59,6 @@ dev = [
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "click[testing]>=8.5.1",
-    "mcp>=1.0,<2",
+    "mcp>=2.3.0,<3",
 ]
-mcp = ["mcp>=1.0,<2"]
+mcp = ["mcp>=2.3.0,<3"]
